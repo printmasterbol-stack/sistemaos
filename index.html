@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Sistema de Gestão-TI</title>
+  <link rel="shortcut icon" href="https://img.icons8.com/?size=100&id=16377&format=png&color=000000" type="image/x-icon">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@300;400;500&display=swap');
+    
+    body { 
+      font-family: 'Inter', sans-serif; 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    
+    /* --- OTIMIZAÇÃO TOTAL PARA IMPRESSÃO EM UMA FOLHA A4 SEM CORTES --- */
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      
+      body {
+        background: white;
+        margin: 0;
+        padding: 0;
+        width: 210mm;
+        min-height: 297mm;
+      }
+      
+      #printArea {
+        width: 210mm;
+        min-height: 297mm;
+        margin: 0 auto;
+        padding: 0;
+        overflow: hidden;
+      }
+      
+      * {
+        page-break-inside: avoid;
+        page-break-after: avoid;
+        page-break-before: avoid;
+      }
+      
+      /* Forçar quebra de página apenas se necessário */
+      .page-break {
+        page-break-before: always;
+      }
+    }
+    
+    .print-only { display: none; }
+    
+    /* Scrollbar suave */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4f46e5; }
+    
+    /* Card hover effect */
+    .card-hover {
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 6px rgba(255, 255, 255, 0.05);
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    
+    /* Responsividade total para telas pequenas */
+    @media (max-width: 768px) {
+      aside {
+        position: fixed;
+        left: -100%;
+        z-index: 1000;
+        transition: left 0.3s ease;
+      }
+      
+      aside.open {
+        left: 0;
+      }
+      
+      main {
+        margin-left: 0 !important;
+        padding: 16px !important;
+      }
+      
+      .menu-toggle {
+        display: block !important;
+      }
+      
+      /* Tabela responsiva */
+      .overflow-x-auto {
+        -webkit-overflow-scrolling: touch;
+      }
+      
+      table {
+        font-size: 12px !important;
+      }
+      
+      td, th {
+        padding: 8px 6px !important;
+      }
+      
+      /* Formulário em coluna única */
+      .grid.grid-cols-1.md\:grid-cols-2,
+      .grid.grid-cols-1.md\:grid-cols-3 {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+      }
+      
+      /* Botões menores */
+      button {
+        padding: 8px 12px !important;
+        font-size: 12px !important;
+      }
+    }
+
+    .animate-fade-out {
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.4s ease-out;
+}
+  </style>
+</head>
+<body 
+class="flex min-h-screen overflow-x-hidden">
+  <!-- Botão Menu Hamburguer para Mobile -->
+  <button onclick="toggleMenu()" class="fixed top-4 left-4 z-50 bg-indigo-600 text-white p-3 rounded-lg shadow-lg md:hidden no-print menu-toggle">
+    <i data-lucide="menu" class="w-6 h-6"></i>
+  </button>
+  
+  <!-- Sidebar Moderno -->
+  <aside id="sidebar" class="w-64 bg-gradient-to-b from-slate-900 to-slate-950 text-slate-300 flex flex-col no-print fixed h-full shadow-2xl z-40 transition-all">
+    <div class="p-6 text-white font-bold text-xl flex items-center gap-3 border-b border-slate-800/80">
+      <div class="bg-indigo-500 p-2 rounded-lg">
+        <i data-lucide="cpu" class="w-6 h-6 text-white"></i>
+      </div>
+      <span>TechOS <span class="text-xs bg-indigo-600/30 text-indigo-300 px-2 py-0.5 rounded font-medium ml-1">PRO</span></span>
+    </div>
+    <nav class="flex-1 p-4 space-y-2">
+      <button onclick="showSection('cadastro'); closeMenu()" class="w-full flex items-center gap-3 p-3.5 rounded-xl hover:bg-indigo-900/50 hover:text-white transition-all group bg-indigo-950/30">
+        <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-400 group-hover:text-indigo-300"></i>
+        <span class="font-medium">Nova Ordem de Serviço</span>
+      </button>
+      <button onclick="showSection('listagem'); closeMenu()" class="w-full flex items-center gap-3 p-3.5 rounded-xl hover:bg-slate-800 hover:text-white transition-all group">
+        <i data-lucide="layout-list" class="w-5 h-5 group-hover:text-indigo-400"></i>
+        <span class="font-medium">Ordens de Serviço</span>
+      </button>
+    </nav>
+    <button onclick="logout()" class="w-full flex items-center justify-center gap-2 p-2.5 rounded-lg bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white transition-all text-sm font-bold border border-red-500/20 shadow-lg group">
+    <i data-lucide="log-out" class="w-4 h-4 group-hover:scale-110 transition-transform"></i>
+    Sair do Sistema
+  </button>
+</div>
+    <div class="p-5 border-t border-slate-800/80 text-center">
+        <div class="text-[11px] text-slate-500 mb-3">
+         <div class="font-semibold text-slate-300 mb-1">TechOS v3.0</div>
+    <div>© 2026 TechOS Solutions</div>
+  </div>
+    </aside>
+  
+  <!-- Main Content -->
+  <main class="flex-1 ml-64 p-6 md:p-8 no-print">
+    <header class="flex flex-col md:flex-row md:justify-between md:items-center mb-6 md:mb-10 gap-4">
+      <div>
+        <h1 id="pageTitle" class="text-3xl md:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-700 tracking-tight">Nova Ordem de Serviço</h1>
+        <p class="text-slate-600 text-sm md:text-base mt-1">Sistema profissional de gestão de manutenções técnicas</p>
+      </div>
+      <div id="clock" class="text-sm md:text-base font-semibold bg-white border-2 border-indigo-100 px-4 md:px-5 py-2.5 md:py-3 rounded-xl md:rounded-2xl shadow-sm text-slate-800 flex items-center gap-2">
+        <i data-lucide="clock" class="w-4 md:w-5 h-4 md:h-5 text-indigo-600"></i>
+        <span id="clockTime">--:--</span>
+      </div>
+    </header>
+    
+    <!-- Seção de Cadastro -->
+    <section id="cadastro" class="max-w-6xl animate-fade-in">
+      <div class="bg-white rounded-xl md:rounded-2xl shadow-xl border border-slate-200 overflow-hidden card-hover">
+        <div class="bg-gradient-to-r from-indigo-50 to-indigo-100 border-b-2 border-indigo-200 p-4 md:p-5 px-6 md:px-8">
+          <div class="flex items-center gap-2 md:gap-3">
+            <div class="bg-indigo-600 text-white p-1.5 md:p-2 rounded-lg">
+              <i data-lucide="file-plus" class="w-4 md:w-5 h-4 md:h-5"></i>
+            </div>
+            <span class="text-xs md:text-sm font-bold text-indigo-800 uppercase tracking-wider">Formulário de Entrada</span>
+          </div>
+        </div>
+        
+        <form id="osForm" class="p-4 md:p-6 md:p-8 space-y-5 md:space-y-7">
+          <input type="hidden" id="editIndex">
+          
+          <!-- Linha 1: Número, Marca, Modelo -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+            <div class="space-y-1.5 md:space-y-2">
+              <label class="text-xs md:text-sm font-bold text-slate-700 flex items-center gap-1.5 md:gap-2">
+                <i data-lucide="hash" class="w-3 md:w-4 h-3 md:h-4 text-indigo-600"></i>
+                Nº Controle
+              </label>
+              <input type="text" id="numC" readonly class="w-full border-2 border-slate-200 rounded-lg md:rounded-xl px-3 md:px-5 py-2.5 md:py-3 bg-slate-50 text-slate-600 font-mono text-base md:text-lg font-semibold cursor-not-allowed focus:ring-2 focus:ring-indigo-500/50 outline-none transition-all" placeholder="Gerado automaticamente">
+              <p class="text-[10px] md:text-xs text-slate-400 mt-0.5 md:mt-1">Número gerado automaticamente pelo sistema</p>
+            </div>
+            
+            <div class="space-y-1.5 md:space-y-2">
+              <label class="text-xs md:text-sm font-bold text-slate-700 flex items-center gap-1.5 md:gap-2">
+                <i data-lucide="tag" class="w-3 md:w-4 h-3 md:h-4 text-indigo-600"></i>
+                Marca
+              </label>
+              <input type="text" id="marca" required class="w-full border-2 border-slate-200 rounded-lg md:rounded-xl px-3 md:px-5 py-2.5 md:py-3 text-base md:text-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all hover:border-slate-300">
+            </div>
+            
+            <div class="space-y-1.5 md:space-y-2">
+              <label class="text-xs md:text-sm font-bold text-slate-700 flex items-center gap-1.5 md:gap-2">
+                <i data-lucide="smartphone" class="w-3 md:w-4 h-3 md:h-4 text-indigo-600"></i>
+                Modelo
+              </label>
+              <input type="text" id="modelo" required class="w-full border-2 border-slate-200 rounded-lg md:rounded-xl px-3 md:px-5 py-2.5 md:py-3 text-base md:text-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all hover:border-slate-300">
+            </div>
+          </div>
+          
+          <!-- Linha 2: Escola e Diretor -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+            <div class="space-y-1.5 md:space-y-2">
+              <label class="text-xs md:text-sm font-bold text-slate-700 flex items-center gap-1.5 md:gap-2">
+                <i data-lucide="school" class="w-3 md:w-4 h-3 md:h-4 text-indigo-600"></i>
+                Unidade Escolar / Escola
+              </label>
+              <input type="text" id="escola" required class="w-full border-2 border-slate-200 rounded-lg md:rounded-xl px-3 md:px-5 py-2.5 md:py-3 text-base md:text-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all hover:border-slate-300">
+            </div>
+            
+            <div class="space-y-1.5 md:space-y-2">
+              <label class="text-xs md:text-sm font-bold text-slate-700 flex items-center gap-1.5 md:gap-2">
+                <i data-lucide="user" class="w-3 md:w-4 h-3 md:h-4 text-indigo-600"></i>
+                Diretor Responsável
+              </label>
+              <input type="text" id="diretor" required class="w-full border-2 border-slate-200 rounded-lg md:rounded-xl px-3 md:px-5 py-2.5 md:py-3 text-base md:text-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all hover:border-slate-300">
+            </div>
+          </div>
+          
+          <!-- Linha 3: Datas -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+            <div class="space-y-1.5 md:space-y-2">
+              <label class="text-xs md:text-sm font-bold text-slate-700 flex items-center gap-1.5 md:gap-2">
+                <i data-lucide="calendar" class="w-3 md:w-4 h-3 md:h-4 text-indigo-600"></i>
+                Data de Entrada
+              </label>
+              <input type="date" id="dataEntrada" required class="w-full border-2 border-slate-200 rounded-lg md:rounded-xl px-3 md:px-5 py-2.5 md:py-3 text-base md:text-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all hover:border-slate-300">
+            </div>
+            
+            <div class="space-y-1.5 md:space-y-2">
+              <label class="text-xs md:text-sm font-bold text-slate-700 flex items-center gap-1.5 md:gap-2 text-indigo-700">
+                <i data-lucide="calendar-check" class="w-3 md:w-4 h-3 md:h-4 text-indigo-600"></i>
+                Data de Saída (Define como Concluído)
+              </label>
+              <input type="date" id="dataSaida" class="w-full border-2 border-indigo-200 rounded-lg md:rounded-xl px-3 md:px-5 py-2.5 md:py-3 text-base md:text-lg focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-400 outline-none transition-all bg-indigo-50/50 hover:border-indigo-300">
+            </div>
+          </div>
+          
+          <!-- Problema Detectado -->
+          <div class="space-y-1.5 md:space-y-2">
+            <label class="text-xs md:text-sm font-bold text-slate-700 flex items-center gap-1.5 md:gap-2">
+              <i data-lucide="alert-triangle" class="w-3 md:w-4 h-3 md:h-4 text-amber-600"></i>
+              Problema Detectado
+            </label>
+            <textarea id="problema" rows="3" md:rows="4" required class="w-full border-2 border-slate-200 rounded-lg md:rounded-xl px-3 md:px-5 py-2.5 md:py-3 text-base md:text-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all hover:border-slate-300 resize-y"></textarea>
+          </div>
+          
+          <!-- Análise do Técnico -->
+          <div class="space-y-1.5 md:space-y-2">
+            <label class="text-xs md:text-sm font-bold text-slate-700 flex items-center gap-1.5 md:gap-2">
+              <i data-lucide="wrench" class="w-3 md:w-4 h-3 md:h-4 text-indigo-600"></i>
+              Análise do Técnico & Observações
+            </label>
+            <textarea id="analise" rows="3" md:rows="5" class="w-full border-2 border-slate-200 rounded-lg md:rounded-xl px-3 md:px-5 py-2.5 md:py-3 text-base md:text-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all hover:border-slate-300 resize-y"></textarea>
+          </div>
+          
+          <!-- Botões de Ação -->
+          <div class="flex flex-col sm:flex-row sm:justify-end gap-3 md:gap-4 pt-4 md:pt-6 border-t-2 border-slate-100">
+            <button type="button" onclick="clearForm()" class="px-6 md:px-8 py-3 md:py-4 rounded-lg md:rounded-xl font-bold flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all border-2 border-slate-200 hover:shadow-md text-sm md:text-base">
+              <i data-lucide="x" class="w-4 md:w-5 h-4 md:h-5"></i> Limpar Formulário
+            </button>
+            <button type="submit" class="bg-gradient-to-r from-indigo-600 to-purple-700 hover:from-indigo-700 hover:to-purple-800 text-white px-6 md:px-8 py-3 md:py-4 rounded-lg md:rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg hover:shadow-xl hover:scale-105 text-sm md:text-base">
+              <i data-lucide="save" class="w-4 md:w-5 h-4 md:h-5"></i> Salvar Ordem de Serviço
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+    
+                <!-- Seção de Listagem -->
+                <section id="listagem" class="hidden animate-fade-in">
+                  <div class="bg-white rounded-xl md:rounded-2xl shadow-xl border border-slate-200 overflow-hidden card-hover">
+                  <div class="bg-slate-50 border-b-2 border-slate-200 p-4 md:p-5 px-6 md:px-8 flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+              <div>
+                <div class="flex items-center gap-2 md:gap-3">
+                  <div class="bg-slate-200 p-1.5 md:p-2 rounded-lg">
+                    <i data-lucide="list" class="w-4 md:w-5 h-4 md:h-5 text-slate-600"></i>
+                  </div>
+                  <span class="text-xs md:text-sm font-bold text-slate-700 uppercase tracking-wider">Ordens de Serviço Registradas</span>
+                </div>
+                <p class="text-xs md:text-sm text-slate-500 mt-1">Total de registros: <span id="counterBadge" class="font-semibold text-slate-800">0</span></p>
+              </div>
+              
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition-all shadow-md text-sm">
+                  <i data-lucide="download" class="w-4 h-4"></i> Exportar Excel
+                </button>
+                
+                <label class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition-all shadow-md text-sm cursor-pointer">
+                  <i data-lucide="upload" class="w-4 h-4"></i> Importar Excel
+                  <input type="file" id="importExcel" class="hidden" accept=".xlsx, .xls" onchange="importFromExcel(event)">
+                </label>
+
+                <button onclick="showSection('cadastro')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition-all shadow-md text-sm">
+                  <i data-lucide="plus" class="w-4 h-4"></i> Nova OS
+                </button>
+              </div>
+            </div>
+        
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[600px]">
+            <thead class="bg-gradient-to-r from-slate-50 to-slate-100 border-b-2 border-slate-300">
+              <tr>
+                <th class="px-4 md:px-6 py-3 md:py-4 text-xs md:text-sm font-bold text-slate-700 uppercase whitespace-nowrap">OS Nº</th>
+                <th class="px-4 md:px-6 py-3 md:py-4 text-xs md:text-sm font-bold text-slate-700 uppercase whitespace-nowrap">Escola / Unidade</th>
+                <th class="px-4 md:px-6 py-3 md:py-4 text-xs md:text-sm font-bold text-slate-700 uppercase whitespace-nowrap">Equipamento</th>
+                <th class="px-4 md:px-6 py-3 md:py-4 text-xs md:text-sm font-bold text-slate-700 uppercase whitespace-nowrap">Entrada</th>
+                <th class="px-4 md:px-6 py-3 md:py-4 text-xs md:text-sm font-bold text-slate-700 uppercase whitespace-nowrap">Status</th>
+                <th class="px-4 md:px-6 py-3 md:py-4 text-xs md:text-sm font-bold text-slate-700 uppercase text-right whitespace-nowrap">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="osTableBody" class="divide-y-2 divide-slate-100">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+  
+  <!-- Área de Impressão - OTIMIZADA PARA UMA FOLHA SEM CORTES -->
+  <div id="printArea" class="print-only"></div>
+  
+  <div id="loginScreen" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900">
+  <div class="w-full max-w-md p-8 bg-white rounded-3xl shadow-2xl mx-4">
+    <div class="text-center mb-8">
+      <div class="bg-indigo-600 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-200">
+        <i data-lucide="shield-check" class="w-10 h-10 text-white"></i>
+      </div>
+      <h2 class="text-3xl font-extrabold text-slate-800">Acesso Restrito</h2>
+      <p class="text-slate-500 mt-2 font-medium">TechOS Solutions v3.0</p>
+    </div>
+
+    <form id="loginForm" class="space-y-6">
+      <div class="space-y-2">
+        <label class="text-sm font-bold text-slate-700 ml-1">Usuário</label>
+        <div class="relative">
+          <i data-lucide="user" class="absolute left-4 top-3.5 w-5 h-5 text-slate-400"></i>
+          <input type="text" id="username" required class="w-full pl-12 pr-4 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all" placeholder="Digite seu usuário">
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <label class="text-sm font-bold text-slate-700 ml-1">Senha</label>
+        <div class="relative">
+          <i data-lucide="lock" class="absolute left-4 top-3.5 w-5 h-5 text-slate-400"></i>
+          <input type="password" id="password" required class="w-full pl-12 pr-4 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all" placeholder="••••••••">
+        </div>
+      </div>
+
+      <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-indigo-200 transition-all transform hover:scale-[1.02] active:scale-95">
+        Entrar no Sistema
+      </button>
+    </form>
+    
+    <div id="loginError" class="hidden mt-4 p-3 bg-red-50 text-red-600 text-sm text-center font-medium rounded-lg border border-red-100">
+      ⚠️ Usuário ou senha incorretos!
+    </div>
+  </div>
+</div>
+  <script>
+  // --- SISTEMA DE AUTENTICAÇÃO ---
+const AUTH_CONFIG = {
+  user: "admin",       // Mude para o usuário desejado
+  pass: "ti123"        // Mude para a senha desejada
+};
+
+// Verificar se já está logado ao carregar a página
+document.addEventListener('DOMContentLoaded', () => {
+  const session = sessionStorage.getItem('techos_logged');
+  if (session === 'true') {
+    document.getElementById('loginScreen').classList.add('hidden');
+  }
+});
+
+// Adicione esta função dentro do seu <script>
+function logout() {
+  if (confirm("Deseja realmente sair do sistema?")) {
+    // Remove a marcação de logado da sessão
+    sessionStorage.removeItem('techos_logged');
+    
+    // Recarrega a página para exibir a tela de login novamente
+    window.location.reload();
+  }
+}
+
+// Lógica do Form de Login
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const u = document.getElementById('username').value;
+  const p = document.getElementById('password').value;
+  const errorMsg = document.getElementById('loginError');
+
+  if (u === AUTH_CONFIG.user && p === AUTH_CONFIG.pass) {
+    sessionStorage.setItem('techos_logged', 'true');
+    document.getElementById('loginScreen').classList.add('animate-fade-out');
+    setTimeout(() => {
+      document.getElementById('loginScreen').classList.add('hidden');
+    }, 300);
+  } else {
+    errorMsg.classList.remove('hidden');
+    setTimeout(() => errorMsg.classList.add('hidden'), 3000);
+  }
+});
+
+// Função para Logout (Opcional - adicione um botão se desejar)
+function logout() {
+  sessionStorage.removeItem('techos_logged');
+  window.location.reload();
+}
+    // --- LÓGICA DO SISTEMA ---
+    let osList = JSON.parse(localStorage.getItem('tech_os_db')) || [];
+    
+    // Inicialização
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      updateClock();
+      setInterval(updateClock, 1000);
+      generateOSNumber(); // Gerar número automático ao carregar
+    });
+    
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clockTime').innerText = now.toLocaleDateString('pt-BR') + ' • ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+    
+    function toggleMenu() {
+      document.getElementById('sidebar').classList.toggle('open');
+    }
+    
+    function closeMenu() {
+      document.getElementById('sidebar').classList.remove('open');
+    }
+    
+    function showSection(name) {
+      document.getElementById('cadastro').classList.add('hidden');
+      document.getElementById('listagem').classList.add('hidden');
+      document.getElementById(name).classList.remove('hidden');
+      document.getElementById('pageTitle').innerText = name === 'cadastro' ? 'Nova Ordem de Serviço' : 'Ordens de Serviço Registradas';
+      
+      if(name === 'listagem') {
+        renderTable();
+      } else if(name === 'cadastro') {
+        // Gerar novo número ao abrir formulário
+        if (!document.getElementById('editIndex').value) {
+          generateOSNumber();
+        }
+      }
+      
+      lucide.createIcons();
+    }
+    
+    // --- GERAÇÃO AUTOMÁTICA DO NÚMERO DA OS ---
+    function generateOSNumber() {
+      const year = new Date().getFullYear();
+      const yearRecords = osList.filter(os => os.numC && os.numC.startsWith(year.toString()));
+      const nextNumber = yearRecords.length + 1;
+      const formattedNumber = `${year}-${String(nextNumber).padStart(3, '0')}`;
+      document.getElementById('numC').value = formattedNumber;
+    }
+    
+    // SALVAR / EDITAR
+    document.getElementById('osForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const dataSaida = document.getElementById('dataSaida').value;
+      const os = {
+        numC: document.getElementById('numC').value,
+        marca: document.getElementById('marca').value.trim(),
+        modelo: document.getElementById('modelo').value.trim(),
+        escola: document.getElementById('escola').value.trim(),
+        diretor: document.getElementById('diretor').value.trim(),
+        entrada: document.getElementById('dataEntrada').value,
+        saida: dataSaida,
+        status: dataSaida ? 'CONCLUÍDO' : 'EM ANDAMENTO',
+        problema: document.getElementById('problema').value.trim(),
+        analise: document.getElementById('analise').value.trim(),
+        createdAt: new Date().toISOString()
+      };
+      
+      const editIndex = document.getElementById('editIndex').value;
+      
+      if (editIndex === "") {
+        osList.unshift(os);
+      } else {
+        osList[editIndex] = os;
+        document.getElementById('editIndex').value = "";
+      }
+      
+      localStorage.setItem('tech_os_db', JSON.stringify(osList));
+      alert('✅ Ordem de Serviço salva com sucesso!');
+      this.reset();
+      generateOSNumber(); // Gerar novo número após salvar
+      showSection('listagem');
+    });
+    
+    // RENDERIZAR TABELA
+    function renderTable() {
+      const tbody = document.getElementById('osTableBody');
+      document.getElementById('counterBadge').innerText = osList.length;
+      
+      if (osList.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="p-16 md:p-24 text-center">
+              <div class="flex flex-col items-center gap-3 md:gap-4 text-slate-400">
+                <div class="bg-slate-100 p-4 md:p-6 rounded-full">
+                  <i data-lucide="file-text" class="w-8 md:w-12 h-8 md:h-12"></i>
+                </div>
+                <div class="text-lg md:text-xl font-semibold">Nenhum registro encontrado</div>
+                <div class="text-xs md:text-sm">Comece criando sua primeira ordem de serviço</div>
+                <button onclick="showSection('cadastro')" class="mt-3 md:mt-4 bg-indigo-600 text-white px-4 md:px-6 py-2 md:py-3 rounded-lg md:rounded-xl font-bold hover:bg-indigo-700 transition-all text-xs md:text-base">
+                  Criar Nova OS
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+        lucide.createIcons();
+        return;
+      }
+      
+      tbody.innerHTML = '';
+      
+      osList.forEach((os, index) => {
+        const isConcluido = os.status === 'CONCLUÍDO';
+        const colorClass = isConcluido ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800';
+        const icon = isConcluido ? 'check-circle' : 'clock';
+        const dataE = os.entrada ? os.entrada.split('-').reverse().join('/') : '-';
+        
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50/80 transition-all group">
+            <td class="px-4 md:px-6 py-3 md:py-4 font-mono font-bold text-base md:text-lg text-indigo-800">#${os.numC}</td>
+            <td class="px-4 md:px-6 py-3 md:py-4">
+              <div class="font-bold text-slate-800 text-sm md:text-base">${os.escola}</div>
+              <div class="text-xs md:text-sm text-slate-500 mt-0.5 md:mt-1">${os.diretor}</div>
+            </td>
+            <td class="px-4 md:px-6 py-3 md:py-4">
+              <div class="font-semibold text-slate-700 text-sm md:text-base">${os.marca}</div>
+              <div class="text-xs md:text-sm text-slate-500 mt-0.5 md:mt-1">${os.modelo}</div>
+            </td>
+            <td class="px-4 md:px-6 py-3 md:py-4 text-sm md:text-base text-slate-700">${dataE}</td>
+            <td class="px-4 md:px-6 py-3 md:py-4">
+              <span class="inline-flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-1.5 md:py-2 rounded-full text-[10px] md:text-sm font-bold uppercase ${colorClass} border-2 border-current">
+                <i data-lucide="${icon}" class="w-3 md:w-4 h-3 md:h-4"></i>
+                ${os.status}
+              </span>
+            </td>
+            <td class="px-4 md:px-6 py-3 md:py-4 text-right">
+              <div class="flex justify-end gap-1.5 md:gap-2">
+                <button onclick="editOS(${index})" class="p-2 md:p-3 hover:bg-indigo-50 hover:text-indigo-700 text-slate-500 rounded-lg transition-all border-2 border-transparent hover:border-indigo-200" title="Editar">
+                  <i data-lucide="edit-2" class="w-4 md:w-5 h-4 md:h-5"></i>
+                </button>
+                <button onclick="printOS(${index})" class="p-2 md:p-3 hover:bg-blue-50 hover:text-blue-700 text-slate-500 rounded-lg transition-all border-2 border-transparent hover:border-blue-200" title="Imprimir">
+                  <i data-lucide="printer" class="w-4 md:w-5 h-4 md:h-5"></i>
+                </button>
+                <button onclick="deleteOS(${index})" class="p-2 md:p-3 hover:bg-red-50 hover:text-red-700 text-slate-500 rounded-lg transition-all border-2 border-transparent hover:border-red-200" title="Excluir">
+                  <i data-lucide="trash-2" class="w-4 md:w-5 h-4 md:h-5"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+      
+      lucide.createIcons();
+    }
+    
+    // FUNÇÕES DE AÇÃO
+    function editOS(index) {
+      const os = osList[index];
+      document.getElementById('numC').value = os.numC;
+      document.getElementById('marca').value = os.marca;
+      document.getElementById('modelo').value = os.modelo;
+      document.getElementById('escola').value = os.escola;
+      document.getElementById('diretor').value = os.diretor;
+      document.getElementById('dataEntrada').value = os.entrada;
+      document.getElementById('dataSaida').value = os.saida || '';
+      document.getElementById('problema').value = os.problema;
+      document.getElementById('analise').value = os.analise || '';
+      document.getElementById('editIndex').value = index;
+      showSection('cadastro');
+    }
+    
+    function deleteOS(index) {
+      if(confirm('⚠️ Deseja excluir permanentemente a OS #' + osList[index].numC + '?\nEsta ação não pode ser desfeita.')) {
+        const deletedOS = osList[index].numC;
+        osList.splice(index, 1);
+        localStorage.setItem('tech_os_db', JSON.stringify(osList));
+        renderTable();
+        alert('🗑️ OS #' + deletedOS + ' excluída com sucesso!');
+      }
+    }
+    
+    function clearForm() {
+      document.getElementById('osForm').reset();
+      document.getElementById('editIndex').value = "";
+      generateOSNumber();
+    }
+    
+    // --- IMPRESSÃO PERFEITA EM UMA FOLHA A4 SEM CORTES ---
+    function printOS(index) {
+      const os = osList[index];
+      const div = document.getElementById('printArea');
+      const dataE = os.entrada ? os.entrada.split('-').reverse().join('/') : '-';
+      const dataS = os.saida ? os.saida.split('-').reverse().join('/') : 'PENDENTE';
+      const now = new Date();
+      
+      div.innerHTML = `
+        <div style="
+          width: 210mm;
+          min-height: 297mm;
+          max-height: 297mm;
+          padding: 18mm 15mm;
+          margin: 0 auto;
+          box-sizing: border-box;
+          font-family: 'Inter', Arial, sans-serif;
+          background: white;
+          color: #000;
+          overflow: hidden;
+        ">
+          <!-- Cabeçalho com Logo -->
+          <div style="text-align: center; border-bottom: 3px solid #2563eb; padding-bottom: 10px; margin-bottom: 15px;">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 8px;">
+              <div style="background: #2563eb; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px;">T</div>
+              <div>
+                <h1 style="font-size: 20pt; font-weight: 800; margin: 0; color: #0f172a;">TECHOS PRO</h1>
+                <p style="margin: 3px 0 0 0; color: #4b5563; font-size: 9pt;">Sistema de Gestão de Manutenção Técnica</p>
+                <strong><p style="margin: 3px 0 0 0; color: black; font-size: 9pt;">Secretária de Educação-Itapipoca</p></strong>
+              </div>
+            </div>
+            <h2 style="font-size: 16pt; margin: 8px 0 3px 0; color: #1e3a8a; font-weight: 700;">ORDEM DE SERVIÇO TÉCNICO</h2>
+            <p style="margin: 2px 0; color: #64748b; font-size: 8pt;">Documento de Controle Interno</p>
+          </div>
+          
+          <!-- Dados Principais com Espaçamento Perfeito -->
+          <table style="width: 100%; border-collapse: separate; border-spacing: 0 8px; margin-bottom: 18px; font-size: 9.5pt; line-height: 1.3;">
+            <tr>
+              <td style="width: 20%; padding: 8px 10px; background-color: #f3f4f6; font-weight: bold; border-radius: 6px 0 0 6px; border-left: 3px solid #2563eb; font-size: 8pt;">
+                <span style="color: #1e3a8a;">Nº DA OS:</span>
+              </td>
+              <td style="width: 30%; padding: 8px 10px; background-color: #ffffff; border-radius: 0 6px 6px 0; border: 1px solid #e5e7eb; font-family: 'Roboto Mono', monospace; font-size: 11pt; font-weight: bold; color: #1e3a8a;">
+                ${os.numC}
+              </td>
+              <td style="width: 20%; padding: 8px 10px; background-color: #f3f4f6; font-weight: bold; border-radius: 6px 0 0 6px; border-left: 3px solid #2563eb; font-size: 8pt;">
+                <span style="color: #1e3a8a;">STATUS:</span>
+              </td>
+              <td style="width: 30%; padding: 8px 10px; background-color: ${os.status === 'CONCLUÍDO' ? '#dcfce7' : '#fef3c7'}; border-radius: 0 6px 6px 0; border: 1px solid ${os.status === 'CONCLUÍDO' ? '#22c55e' : '#f59e0b'}; font-weight: bold; color: ${os.status === 'CONCLUÍDO' ? '#166534' : '#92400e'}; font-size: 10pt;">
+                ${os.status}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 10px; background-color: #f3f4f6; font-weight: bold; border-radius: 6px 0 0 6px; border-left: 3px solid #2563eb; font-size: 8pt;">
+                <span style="color: #1e3a8a;">UNIDADE ESCOLAR:</span>
+              </td>
+              <td colspan="3" style="padding: 8px 10px; background-color: #ffffff; border-radius: 0 6px 6px 0; border: 1px solid #e5e7eb; font-size: 10pt; font-weight: 600; color: #1f2937;">
+                ${os.escola}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 10px; background-color: #f3f4f6; font-weight: bold; border-radius: 6px 0 0 6px; border-left: 3px solid #2563eb; font-size: 8pt;">
+                <span style="color: #1e3a8a;">DIRETOR RESPONSÁVEL:</span>
+              </td>
+              <td colspan="3" style="padding: 8px 10px; background-color: #ffffff; border-radius: 0 6px 6px 0; border: 1px solid #e5e7eb; font-size: 10pt; color: #4b5563;">
+                ${os.diretor}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 10px; background-color: #f3f4f6; font-weight: bold; border-radius: 6px 0 0 6px; border-left: 3px solid #2563eb; font-size: 8pt;">
+                <span style="color: #1e3a8a;">EQUIPAMENTO:</span>
+              </td>
+              <td colspan="3" style="padding: 8px 10px; background-color: #ffffff; border-radius: 0 6px 6px 0; border: 1px solid #e5e7eb; font-size: 10pt; font-weight: 600; color: #1f2937;">
+                ${os.marca} <span style="color: #6b7280; font-weight: 400;">/</span> ${os.modelo}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 10px; background-color: #f3f4f6; font-weight: bold; border-radius: 6px 0 0 6px; border-left: 3px solid #2563eb; font-size: 8pt;">
+                <span style="color: #1e3a8a;">DATA DE ENTRADA:</span>
+              </td>
+              <td style="padding: 8px 10px; background-color: #ffffff; border-radius: 0 6px 6px 0; border: 1px solid #e5e7eb; font-size: 10pt; font-weight: 600; color: #1f2937;">
+                ${dataE}
+              </td>
+              <td style="padding: 8px 10px; background-color: #f3f4f6; font-weight: bold; border-radius: 6px 0 0 6px; border-left: 3px solid #2563eb; font-size: 8pt;">
+                <span style="color: #1e3a8a;">DATA DE SAÍDA:</span>
+              </td>
+              <td style="padding: 8px 10px; background-color: #ffffff; border-radius: 0 6px 6px 0; border: 1px solid #e5e7eb; font-size: 10pt; font-weight: 600; color: #4b5563;">
+                ${dataS}
+              </td>
+            </tr>
+          </table>
+          
+          <!-- Problema Relatado -->
+          <div style="margin-bottom: 18px;">
+            <div style="background-color: #f3f4f6; padding: 8px 12px; font-weight: bold; font-size: 9pt; color: #1e3a8a; border-left: 4px solid #2563eb; border-radius: 6px 6px 0 0; margin-bottom: 0;">
+              PROBLEMA RELATADO / DESCRIÇÃO DA FALHA
+            </div>
+            <div style="border: 1px solid #e5e7eb; padding: 15px; min-height: 60px; font-size: 9.5pt; line-height: 1.5; background-color: #ffffff; border-radius: 0 0 6px 6px;">
+              ${os.problema || 'Não informado'}
+            </div>
+          </div>
+          
+          <!-- Análise do Técnico -->
+          <div style="margin-bottom: 20px;">
+            <div style="background-color: #f3f4f6; padding: 8px 12px; font-weight: bold; font-size: 9pt; color: #1e3a8a; border-left: 4px solid #2563eb; border-radius: 6px 6px 0 0; margin-bottom: 0;">
+              ANÁLISE DO TÉCNICO / SOLUÇÃO APLICADA / OBSERVAÇÕES
+            </div>
+            <div style="border: 1px solid #e5e7eb; padding: 15px; min-height: 70px; font-size: 9.5pt; line-height: 1.5; background-color: #ffffff; border-radius: 0 0 6px 6px;">
+              ${os.analise || 'Aguardando execução técnica'}
+            </div>
+          </div>
+          
+          <!-- Assinaturas -->
+          <div style="margin-top: 20px; display: flex; justify-content: space-between; gap: 15px; font-size: 8.5pt;">
+            <div style="text-align: center; width: 48%; border-top: 2px solid #000; padding-top: 5px;">
+              <div style="font-weight: bold; color: #1e3a8a; margin-bottom: 20px; font-size: 9pt;">Assinatura do Técnico Responsável</div>
+              <div style="margin-top: 8px; padding: 6px; background-color: #f9fafb; border-radius: 4px; font-size: 8pt;">
+                <div style="font-weight: bold; margin-bottom: 3px;">Data de Emissão:</div>
+                <div style="color: #4b5563;">${now.toLocaleDateString('pt-BR')}</div>
+              </div>
+            </div>
+            <div style="text-align: center; width: 48%; border-top: 2px solid #000; padding-top: 5px;">
+              <div style="font-weight: bold; color: #1e3a8a; margin-bottom: 20px; font-size: 9pt;">Responsável pela Unidade Escolar</div>
+              <div style="margin-top: 8px; padding: 6px; background-color: #f9fafb; border-radius: 4px; font-size: 8pt;">
+                <div style="font-weight: bold; margin-bottom: 3px;">Data de Recebimento:</div>
+                <div style="color: #4b5563;">____/____/_________</div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Rodapé -->
+          <div style="
+            margin-top: 18px;
+            padding-top: 12px;
+            border-top: 1px dashed #9ca3af;
+            text-align: center;
+            font-size: 7.5pt;
+            color: #6b7280;
+            line-height: 1.3;
+          ">
+            <div style="font-weight: bold; color: #1e3a8a; margin-bottom: 3px;">Documento gerado digitalmente pelo Sistema TechOS Pro</div>
+            <div style="margin-bottom: 2px;">Sistema de Gestão de Manutenção Técnica - Controle Interno</div>
+            <div style="font-family: 'Roboto Mono', monospace; margin-top: 3px; color: #4b5563; font-size: 7pt;">
+              ID: ${btoa(os.numC + '|' + os.createdAt)} • Emitido em: ${now.toLocaleString('pt-BR')}
+            </div>
+          </div>
+        </div>
+      `;
+      
+      // Delay para garantir renderização antes da impressão
+      setTimeout(() => {
+        window.print();
+      }, 500);
+    }
+
+    // --- FUNÇÃO EXPORTAR PARA EXCEL ---
+function exportToExcel() {
+  if (osList.length === 0) {
+    alert("❌ Não há dados para exportar.");
+    return;
+  }
+
+  // Prepara os dados (reorganizando as colunas para o Excel)
+  const dataToExport = osList.map(os => ({
+    "Nº OS": os.numC,
+    "Escola": os.escola,
+    "Diretor": os.diretor,
+    "Marca": os.marca,
+    "Modelo": os.modelo,
+    "Data Entrada": os.entrada,
+    "Data Saída": os.saida || "Pendente",
+    "Status": os.status,
+    "Problema": os.problema,
+    "Análise Técnica": os.analise
+  }));
+
+  const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Ordens de Serviço");
+
+  // Gera o arquivo e inicia o download
+  XLSX.writeFile(workbook, `Relatorio_OS_TechOS_${new Date().toLocaleDateString()}.xlsx`);
+}
+
+// --- FUNÇÃO IMPORTAR DO EXCEL ---
+function importFromExcel(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data, { type: 'array' });
+    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+    
+    // Converte de volta para JSON
+    const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+
+    if (confirm(`Deseja importar ${jsonData.length} registros? Isso pode sobrescrever números de OS duplicados.`)) {
+      jsonData.forEach(item => {
+        const novaOS = {
+          numC: item["Nº OS"] || item["numC"],
+          escola: item["Escola"] || item["escola"],
+          diretor: item["Diretor"] || item["diretor"],
+          marca: item["Marca"] || item["marca"],
+          modelo: item["Modelo"] || item["modelo"],
+          entrada: item["Data Entrada"] || item["entrada"],
+          saida: item["Data Saída"] || item["saida"],
+          status: item["Status"] || item["status"],
+          problema: item["Problema"] || item["problema"],
+          analise: item["Análise Técnica"] || item["analise"],
+          createdAt: new Date().toISOString()
+        };
+        
+        // Verifica se já existe para não duplicar no array (opcional)
+        const index = osList.findIndex(o => o.numC === novaOS.numC);
+        if (index !== -1) {
+          osList[index] = novaOS;
+        } else {
+          osList.unshift(novaOS);
+        }
+      });
+
+      localStorage.setItem('tech_os_db', JSON.stringify(osList));
+      renderTable();
+      alert("✅ Importação concluída com sucesso!");
+      event.target.value = ''; // Limpa o input de arquivo
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+  </script>
+</body>
+</html>
